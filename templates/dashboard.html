@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelX | SOC Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="sidebar">
+    <div class="logo">🛡 SentinelX</div>
+    <p class="menu-title">SECURITY CENTER</p>
+    <a class="menu active" href="/">Dashboard</a>
+    <a class="menu" href="#network">Network Monitor</a>
+    <a class="menu" href="#threats">Threat Alerts</a>
+    <a class="menu" href="#login">Login Analysis</a>
+
+    <div class="sidebar-bottom">
+        <span class="status-dot"></span> System Monitoring
+    </div>
+</div>
+
+<div class="main">
+
+    <header>
+        <div>
+            <h1>Security Dashboard</h1>
+            <p>Network monitoring and threat analysis</p>
+        </div>
+        <button id="refreshBtn" onclick="refreshDashboard()">
+            ↻ Refresh
+        </button>
+    </header>
+
+    <div class="status-banner">
+        <span class="status-dot"></span>
+        <span>SentinelX Monitoring Dashboard</span>
+        <span id="lastUpdated">Waiting for data...</span>
+    </div>
+
+    <section class="stats">
+
+        <div class="card">
+            <p>Network Records</p>
+            <h2 id="networkCount">0</h2>
+            <span class="card-label">Stored connections</span>
+        </div>
+
+        <div class="card">
+            <p>Network Alerts</p>
+            <h2 id="threatCount">0</h2>
+            <span class="card-label">Detected patterns</span>
+        </div>
+
+        <div class="card">
+            <p>Login Alerts</p>
+            <h2 id="loginCount">0</h2>
+            <span class="card-label">Authentication events</span>
+        </div>
+
+    </section>
+
+    <section class="panel" id="network">
+        <h2>Network Activity</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Protocol</th>
+                        <th>Local IP</th>
+                        <th>Local Port</th>
+                        <th>Remote IP</th>
+                        <th>Remote Port</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="networkTable">
+                    <tr><td colspan="6">Loading network data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="threats">
+        <h2>Network Threat Alerts</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Severity</th>
+                        <th>Alert Type</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="threatTable">
+                    <tr><td colspan="3">Loading alerts...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="login">
+        <h2>Login Security Analysis</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Severity</th>
+                        <th>Source IP</th>
+                        <th>Failed Attempts</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody id="loginTable">
+                    <tr><td colspan="4">Loading login data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        SentinelX | Cybersecurity Monitoring & Analysis
+    </footer>
+
+</div>
+
+<script src="/static/script.js"></script>
+
+<!-- SentinelX AI Anomaly Detection -->
+<section style="margin:10px;padding:5px;background:#111827;
+border:1px solid #334155;border-radius:12px;color:#e2e8f0;">
+
+    <h2 style="color:#22c55e;">AI Anomaly Detection</h2>
+    <p>Test network activity using the SentinelX AI model.</p>
+
+    <label>Connections</label>
+    <input id="ai_connections" type="number" min="0" value="10"
+    style="display:block;padding:10px;margin:10px 0;width:90%;">
+
+    <label>Data Sent (bytes)</label>
+    <input id="ai_sent" type="number" min="0" value="1000"
+    style="display:block;padding:10px;margin:10px 0;width:90%;">
+
+    <label>Data Received (bytes)</label>
+    <input id="ai_received" type="number" min="0" value="2000"
+    style="display:block;padding:10px;margin:10px 0;width:90%;">
+
+    <button onclick="runAI()" style="padding:12px 20px;
+    background:#16a34a;color:white;border:none;border-radius:8px;">
+        Analyze Activity
+    </button>
+
+    <div id="ai_result" style="margin-top:20px;padding:15px;">
+        Waiting for analysis...
+    </div>
+</section>
+
+<script>
+async function runAI() {
+
+    const connections = Number(document.getElementById("ai_connections").value);
+    const sent = Number(document.getElementById("ai_sent").value);
+    const received = Number(document.getElementById("ai_received").value);
+    const resultBox = document.getElementById("ai_result");
+
+    if (![connections, sent, received].every(Number.isFinite) ||
+        connections < 0 || sent < 0 || received < 0) {
+        resultBox.innerText = "Please enter valid non-negative values.";
+        return;
+    }
+
+    resultBox.innerText = "Analyzing...";
+
+    try {
+        const response = await fetch("/api/ai-detect", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                connections: connections,
+                sent: sent,
+                received: received
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "API request failed");
+        }
+
+        resultBox.innerHTML = "";
+
+        const heading = document.createElement("h3");
+        heading.textContent = data.prediction;
+        heading.style.color = data.prediction.includes("ANOMALY")
+            ? "#ef4444" : "#22c55e";
+
+        const details = document.createElement("p");
+        details.textContent =
+            "Connections: " + data.connections +
+            " | Sent: " + data.sent +
+            " | Received: " + data.received;
+
+        resultBox.appendChild(heading);
+        resultBox.appendChild(details);
+
+    } catch (error) {
+        resultBox.textContent = "Error: " + error.message;
+    }
+}
+</script>
+
+
+
+
+</body>
+</html>
