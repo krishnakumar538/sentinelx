@@ -87,8 +87,3 @@ Educational cybersecurity project for authorized network monitoring and anomaly 
 ## Developer
 
 Krishnakumar K
-
-## License
-
-MIT License
-
